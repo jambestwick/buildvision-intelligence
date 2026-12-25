@@ -26,13 +26,18 @@ def main():
     st.title(TITLE)
     st.caption("本地演示 · 示例为合成数据 · 结果须经专业人员复核")
     db_path=Path("reports.sqlite3")
-    raw=st.text_area("业务输入（JSON）",json.dumps(SAMPLE,ensure_ascii=False,indent=2),height=300)
+    st.subheader("施工任务与质量巡检")
+    packages=st.data_editor(SAMPLE["work_packages"],num_rows="dynamic",key="packages")
+    observations=st.data_editor([{"observation_id":"Q1","severity":"medium","resolved":False}],num_rows="dynamic",key="quality")
+    data={"work_packages":packages,"observations":observations}
     if st.button("执行分析"):
         try:
-            data=json.loads(raw)
             result=analyze(data)
             save_report(db_path,data,result)
-            st.json(result)
+            st.dataframe(result["progress"])
+            st.bar_chart(result["quality"]["open_by_severity"])
+            st.metric("待处理问题",len(result["quality"]["open_observation_ids"]))
+            st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
     st.subheader("最近分析记录")
