@@ -51,6 +51,23 @@ def main():
                 st.dataframe(result["priority"])
             except (ValueError,TypeError,KeyError) as exc:
                 st.error(str(exc))
+    with st.expander("BIM 构件与现场记录核对"):
+        from buildvision.ifc import extract_ifc_inventory
+        from buildvision.as_built import compare_as_built
+        from tempfile import TemporaryDirectory
+        uploaded=st.file_uploader("IFC 设计模型",type=["ifc"])
+        installed=st.text_area("已核验安装构件 GlobalId（每行一个）",key="installed")
+        if st.button("核对 BIM 构件") and uploaded is not None:
+            try:
+                with TemporaryDirectory() as directory:
+                    path=Path(directory)/"design.ifc"
+                    path.write_bytes(uploaded.getvalue())
+                    inventory=extract_ifc_inventory(path)
+                result=compare_as_built(inventory["elements"],[s.strip() for s in installed.splitlines() if s.strip()])
+                st.metric("构件数量完成率",f"{result['completion_ratio']:.1%}")
+                st.json(result)
+            except Exception as exc:
+                st.error(f"模型核对失败：{exc}")
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
