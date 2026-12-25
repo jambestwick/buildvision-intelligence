@@ -10,3 +10,6 @@ def test_advanced_analysis(monkeypatch,tmp_path):
     assert not app.exception
     assert not app.error
     assert any(m.label=="实际总体进度" for m in app.metric)
+
+    from buildvision.dashboard import history
+    assert len(history(tmp_path / 'reports.sqlite3')) == 1
