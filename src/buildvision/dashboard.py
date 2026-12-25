@@ -40,6 +40,17 @@ def main():
             st.download_button("下载分析报告",json.dumps(result,ensure_ascii=False,indent=2),file_name="report.json",mime="application/json")
         except (ValueError,TypeError,KeyError,OverflowError) as exc:
             st.error(str(exc))
+    with st.expander("加权施工进度"):
+        from buildvision.schedule import evaluate_schedule
+        weighted=st.data_editor([{"package_id":"W1","weight":3.0,"planned_fraction":0.8,"verified_fraction":0.6}],num_rows="dynamic",key="weighted")
+        if st.button("计算加权进度"):
+            try:
+                result=evaluate_schedule(weighted)
+                st.metric("实际总体进度",f"{result['verified_fraction']:.1%}")
+                st.metric("计划偏差",f"{result['variance']*100:.1f} 个百分点")
+                st.dataframe(result["priority"])
+            except (ValueError,TypeError,KeyError) as exc:
+                st.error(str(exc))
     st.subheader("最近分析记录")
     for ident,created,result in history(db_path):
         with st.expander(f"{ident} · {created}"):
