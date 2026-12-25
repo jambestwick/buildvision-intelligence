@@ -51,6 +51,7 @@ def main():
         if st.button("计算加权进度"):
             try:
                 result=evaluate_schedule(weighted)
+                save_report(db_path,{"weighted_packages":weighted},result)
                 st.metric("实际总体进度",f"{result['verified_fraction']:.1%}")
                 st.metric("计划偏差",f"{result['variance']*100:.1f} 个百分点")
                 st.dataframe(result["priority"])
